@@ -2,7 +2,7 @@ params:
   - id: allow_registration
     type: bool
     name: "Open Registration"
-    description: "Allow self-service registration after the first account (setup token) is created. Default off"
+    description: "Allow self-service registration after the first account is created. Default off"
     default_value: "false"
     optional: true
   - id: allow_private_network
@@ -16,7 +16,7 @@ locales:
   zh:
     allow_registration:
       name: "开放注册"
-      description: "首个账号（setup token）创建后是否允许自助注册。默认关闭"
+      description: "允许其他用户创建账号。默认关闭，不影响首次初始化。"
     allow_private_network:
       name: "允许内网调试"
       description: "允许 Web 客户端请求内网地址（用于调试内网 API）。默认关闭"

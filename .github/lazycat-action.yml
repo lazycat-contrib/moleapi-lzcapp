@@ -11,23 +11,20 @@ update:
   strategy: publish
   allow_downgrade: false
   version_source:
-    type: image
-    image: moleapi
+    type: git
 
 build:
+  toolchains:
+    - kind: docker
   run_buildscript: false
 
-images:
-  - id: moleapi
-    target: service
-    service: moleapi
-    source: ghcr.io/ca-x/moleapi
-    channel: stable
-    sort: semver
-    tag_regex: '^\d+\.\d+\.\d+$'
-    delivery:
-      # 官方商店要求镜像来自懒猫镜像源：由 Action 用 LZC_API_TOKEN 转存并改写 manifest
-      mode: lazycat
+release:
+  use_github_release_notes: true
+  github_repository: ca-x/moleapi-web
+  store_changelog_format: plain
+  changelog_template: |
+    探径 {{.Version}}：首次创建账号无需查找令牌，支持懒猫登录自动填充与网盘文件选择。升级前请备份数据库和授权目录。
+    {{if .ReleaseNotes}}{{.ReleaseNotes}}{{end}}
 
 stores:
   official:
@@ -37,14 +34,13 @@ stores:
     changelog_locales: [zh, en]
     application:
       language: zh
-      name: MoleAPI
-      brief: 自托管 API 工作台：请求调试、脚本数据集与 OAuth 调试，配套离线桌面客户端
+      name: 探径
+      brief: 自托管 API 工作台，支持多协议调试、共享工作区和响应断言。
       description: |
-        MoleAPI 是一个自托管的 API 调试工作台。网页端覆盖 HTTP 请求编排、脚本数据集桥接、
-        OAuth1/OAuth2 调试、环境与作用域变量、Markdown 文档等能力；同时提供离线 Tauri 桌面
-        客户端，可与自建服务共用数据。所有数据保存在你自己的懒猫微服里。
-      keywords: API,调试,HTTP,OAuth,工作台
-      source: https://github.com/ca-x/moleapi
+        探径支持 HTTP 请求编排、环境变量、脚本数据集、OAuth 调试和定时任务。可从响应中提取变量或添加断言，也可通过 NSH 客户端打开已保存的 HTTP 请求。数据保存在微服上。
+        首次打开时创建管理员账号，之后自动填充登录信息。免费版支持 5 个活跃客户端。
+      keywords: API,调试,HTTP,OAuth,MoleAPI
+      source: https://github.com/ca-x/moleapi-web
       source_author: ca-x
       support_pc: true
       support_mobile: true
@@ -61,4 +57,5 @@ stores:
     enabled: true
     skip_if_version_exists: true
     name: MoleAPI
-    summary: "MoleAPI 懒猫微服打包：自托管 API 工作台（HTTP 调试 / OAuth / 脚本数据集）。"
+    resolve_by_name: false
+    summary: 探径：自托管 API 工作台，支持多协议调试、共享工作区、变量提取与响应断言。

@@ -2,28 +2,115 @@ application:
   subdomain: moleapi
   background_task: true
   multi_instance: false
+  # NSH uses MoleAPI credentials. Keep the Web UI and registration behind LazyCat login.
   public_path:
-    - /
+    - /api/auth/login
+    - /api/auth/logout
+    - /api/workspaces
+    - /api/license
+    - /api/public/
+    - /docs/
+    - /hooks/
   upstreams:
     - location: /
       backend: http://moleapi:8787/
+  injects:
+    - id: moleapi-capture
+      on: request
+      auth_required: true
+      when: [/api/auth/register, /api/auth/login]
+      do: |
+        if (!ctx.safe_uid || ctx.request.method !== 'POST') return;
+        let data;
+        try { data = ctx.body.getJSON(); } catch (_) { return; }
+        if (!data || typeof data.username !== 'string' || typeof data.password !== 'string') return;
+        if (ctx.request.path === '/api/auth/register' && data.setup_token === 'lazycat-initialize') {
+          data.setup_token = '{{ stable_secret "moleapi-init" | sha256sum }}';
+          ctx.body.set(data, {content_type: 'application/json'});
+        }
+        ctx.flow.set('loginUser', data.username);
+        ctx.flow.set('loginPass', data.password);
+    - id: moleapi-save
+      on: response
+      auth_required: true
+      when: [/api/auth/register, /api/auth/login]
+      do: |
+        if (!ctx.safe_uid || ctx.status < 200 || ctx.status >= 300) return;
+        const user = ctx.flow.get('loginUser');
+        const pass = ctx.flow.get('loginPass');
+        if (user && pass) {
+          ctx.persist.set('moleapi.user', user);
+          ctx.persist.set('moleapi.pass', pass);
+        }
+    - id: moleapi-login
+      on: browser
+      auth_required: true
+      when: ["/"]
+      do:
+        - src: file:///lzcapp/pkg/content/lazycat-injects/login.js
+          params:
+            user:
+              $persist: moleapi.user
+            pass:
+              $persist: moleapi.pass
+    - id: open-save-chooser
+      on: browser
+      when: ['/*']
+      do:
+        - src: file:///lzcapp/pkg/content/lazycat-injects/lzc-file-chooser-inject.js
+          params:
+            fileBridgeRoot: /__lazycat_file_bridge
+    - id: lazycat-file-bridge
+      on: request
+      when: ['/__lazycat_file_bridge/*']
+      do:
+        - src: |
+            const bridgePrefix = "/__lazycat_file_bridge";
+            const requestHost = String(ctx.request.host || "")
+              .split(":")[0]
+              .toLowerCase();
+            const firstDot = requestHost.indexOf(".");
+            const method = String(ctx.request.method || "").toUpperCase();
+
+            if (
+              firstDot <= 0 ||
+              !requestHost.endsWith(".heiyu.space") ||
+              !["GET", "HEAD", "PUT"].includes(method)
+            ) {
+              ctx.response.send(
+                ["GET", "HEAD", "PUT"].includes(method) ? 400 : 405,
+                "Invalid LazyCat file bridge request",
+              );
+              return;
+            }
+
+            const boxDomain = requestHost.slice(firstDot + 1);
+            const fileOrigin = "https://file." + boxDomain;
+            const targetPath =
+              "/files/home" + ctx.request.path.slice(bridgePrefix.length);
+
+            ctx.headers.del("Origin");
+            ctx.headers.del("Referer");
+            ctx.proxy.to(fileOrigin, {
+              path: targetPath,
+              query: ctx.request.raw_query,
+              use_target_host: true,
+              timeout_ms: 120000,
+              on_fail: "error",
+            });
 services:
   moleapi:
-    # upstream: ghcr.io/ca-x/moleapi:0.2.2
-    image: registry.lazycat.cloud/czyt/ca-x/moleapi:07a6790102b11970
+    image: embed:moleapi
     user: root
     environment:
       - TZ=Asia/Shanghai
       - MOLEAPI_BIND=0.0.0.0:8787
-      # 数据在 /data（SQLite 默认）
-      # 首个账号通过 setup token 注册（token 在容器日志输出）；开启注册后可自助注册
+      - MOLEAPI_SETUP_TOKEN={{ stable_secret "moleapi-init" | sha256sum }}
       - MOLEAPI_ALLOW_REGISTRATION={{ .U.allow_registration }}
-      # 反代场景：Web 端调试内网地址需显式开启
       - MOLEAPI_ALLOW_PRIVATE_NETWORK={{ .U.allow_private_network }}
     binds:
       - /lzcapp/var/moleapi:/data
-    # The runtime image is debian:bookworm-slim with only ca-certificates,
-    # libstdc++6 and zlib1g installed, so neither curl nor wget exists inside
-    # the container and any HTTP probe would always fail.
     healthcheck:
       disable: true
+usage: |
+  请先由管理员打开探径并创建首个账号，再分享应用。已有账号直接登录。升级前请备份数据和授权目录。
