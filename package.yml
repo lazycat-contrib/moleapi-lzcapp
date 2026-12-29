@@ -1,5 +1,5 @@
 package: community.lazycat.app.moleapi
-version: 0.3.2
+version: 0.3.3
 name: MoleAPI
 description: Self-hosted API workbench for debugging requests, sharing workspaces and testing responses.
 min_os_version: 1.5.0

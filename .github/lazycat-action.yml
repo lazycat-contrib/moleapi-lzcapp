@@ -23,7 +23,7 @@ release:
   github_repository: ca-x/moleapi-web
   store_changelog_format: plain
   changelog_template: |
-    探径 {{.Version}}：首次创建账号无需查找令牌，支持懒猫登录自动填充与网盘文件选择。升级前请备份数据库和授权目录。
+    探径 {{.Version}}：修复未设置「允许内网调试」或「开放注册」时服务无法启动的问题。两项默认关闭，已开启的设置保留。升级前请备份数据库和授权目录。
     {{if .ReleaseNotes}}{{.ReleaseNotes}}{{end}}
 
 stores:

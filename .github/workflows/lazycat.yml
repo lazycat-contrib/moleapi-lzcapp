@@ -12,6 +12,9 @@ on:
       - lzc-deploy-params.yml
       - package.yml
       - Dockerfile
+      - entrypoint.sh
+      - smoke.sh
+      - .dockerignore
       - content/**
   workflow_dispatch:
 

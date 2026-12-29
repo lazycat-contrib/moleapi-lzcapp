@@ -106,8 +106,8 @@ services:
       - TZ=Asia/Shanghai
       - MOLEAPI_BIND=0.0.0.0:8787
       - MOLEAPI_SETUP_TOKEN={{ stable_secret "moleapi-init" | sha256sum }}
-      - MOLEAPI_ALLOW_REGISTRATION={{ .U.allow_registration }}
-      - MOLEAPI_ALLOW_PRIVATE_NETWORK={{ .U.allow_private_network }}
+      - MOLEAPI_ALLOW_REGISTRATION={{ eq (printf "%v" .U.allow_registration) "true" }}
+      - MOLEAPI_ALLOW_PRIVATE_NETWORK={{ eq (printf "%v" .U.allow_private_network) "true" }}
     binds:
       - /lzcapp/var/moleapi:/data
     healthcheck:
